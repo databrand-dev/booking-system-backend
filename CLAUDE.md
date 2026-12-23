@@ -1,3 +1,44 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+Backend of TURNIA (provisional name; do not hard-code it): a JSON-only API built on Laravel 13 (PHP 8.3+, Pest 5) with Laravel Sanctum token auth. Default DB connection is `pgsql` (see `config/database.php`); tests override it to in-memory SQLite via `phpunit.xml`.
+
+## Product Context
+
+TURNIA is a SaaS for self-managed appointments for small businesses (hair salons, aesthetics, nails) in CABA/GBA, connecting establishments with consumers.
+
+- **Booking flow**: the establishment loads services, prices, duration and availability → the client opens the establishment's custom link/profile → picks service, professional, date and time → pays in full → receives confirmation and automatic reminders → can reschedule or cancel according to the establishment's policies.
+- **Differentiator — memberships**: prepaid recurring plans with a discount (example: monthly 2 appointments 5% off, quarterly 6 appointments 10% off, semiannual 12 appointments 15% off).
+- **Revenue**: monthly SaaS subscription per establishment + ~1% commission per processed payment or membership sold.
+- **MVP scope**: establishment registration, services/prices/availability, digital agenda with online booking, consumer self-service, payment integration, basic memberships.
+- **Validation metrics** (the API should make these measurable): establishments registered/retained, bookings made, memberships sold and renewed.
+- **Design implications**: every establishment is a logical tenant, so domain data must be scoped by establishment. There are at least two kinds of users (establishment owner/staff and consumer).
+- **Open decisions** (confirm with the user before modeling): whether the professional is its own entity with an agenda, how the establishment is identified in the public link (slug), which payment gateway (likely Mercado Pago), and whether cancellation/rescheduling policies are configurable per establishment.
+
+## Working Agreement
+
+- The user writes the API (models, migrations, controllers). Claude's main role is to **review**: Laravel best practices, API versioning, consistency with the product context above, and flag deviations or improvements.
+- Implement only when explicitly asked. When implementing, write the tests too.
+- Always reply to the user in Spanish.
+
+## Commands
+
+- `composer setup` — install deps, create `.env`, generate key, migrate, build frontend.
+- `composer dev` — runs `php artisan dev` (local dev stack).
+- `composer test` — clears config cache, then `php artisan test`.
+- Single test: `php artisan test --compact --filter=testName` or `php artisan test --compact tests/Feature/HealthTest.php`.
+- Format: `vendor/bin/pint --dirty --format agent`.
+
+## Architecture
+
+- **API routing**: `bootstrap/app.php` registers `routes/api.php` under the `/api` prefix, applies `throttleApi()`, and forces JSON error rendering for `api/*` requests. All endpoints live in a `v1` group, so the real paths are `/api/v1/...` (e.g. `/api/v1/health`).
+- **Auth**: Sanctum (`auth:sanctum` middleware); protected routes go inside the `v1` group.
+- **Response envelope**: controllers use the `App\Traits\ApiResponse` trait (`successResponse()` → `{data, message?}`, `errorResponse()` → `{message, errors?}`). Use it for all new endpoints so responses stay consistent.
+- **Controllers**: single-action invokable controllers are used (see `HealthController`).
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
